@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Selección de personal · LAgencia</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#172b4d;--mut:#5e6c84;--line:#dfe1e6;--pri:#3b4cca;--ok:#1f845a;--warn:#a54800;--bad:#c9372c}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+input:not([type=checkbox]):not([type=file]),select,textarea{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff}
+textarea{min-height:64px;resize:vertical}
+button{padding:7px 13px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer}
+button.pri{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+button.danger{color:var(--bad)}
+button:disabled{opacity:.5;cursor:default}
+a{color:var(--pri)}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
+label.chk{display:flex;gap:7px;align-items:center;color:var(--ink);font-size:13px}
+#gate{min-height:100vh;display:grid;place-items:center;padding:16px}
+#gate form{background:var(--card);padding:28px;border-radius:12px;width:100%;max-width:360px;box-shadow:0 8px 30px #091e4221}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+header h1{font-size:17px;margin:0 12px 0 0}
+header .sp{flex:1}
+.tabs button{border:0;background:none;color:var(--mut)}
+.tabs button.on{background:#e9ebfb;color:var(--pri);font-weight:600}
+.bar{display:flex;flex-wrap:wrap;gap:10px;padding:10px 16px;align-items:center}
+.bar input,.bar select{width:230px!important}
+.demo{background:#fff4e5;color:var(--warn);padding:7px 16px;font-size:13px}
+#board{display:flex;gap:10px;overflow-x:auto;padding:0 16px 20px;align-items:flex-start}
+.col{flex:0 0 232px;background:#ebecf0;border-radius:10px;padding:8px;min-height:200px}
+.col h3{margin:2px 4px 8px;font-size:12px;text-transform:uppercase;color:var(--mut);display:flex;justify-content:space-between;gap:6px}
+.col.over{outline:2px dashed var(--pri)}
+.cand{background:var(--card);border-radius:8px;padding:10px;margin-bottom:8px;box-shadow:0 1px 2px #091e4240;cursor:grab}
+.cand b{display:block}
+.cand small{color:var(--mut)}
+.tag{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;font-weight:600;background:#ebecf0;margin:5px 3px 0 0}
+.tag.ok{background:#dcfff1;color:var(--ok)}.tag.warn{background:#fff4e5;color:var(--warn)}.tag.bad{background:#ffeceb;color:var(--bad)}
+.page{padding:0 16px 30px;max-width:1000px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+dialog{border:0;border-radius:12px;padding:0;width:min(860px,96vw);max-height:92vh;box-shadow:0 20px 60px #091e4266}
+dialog::backdrop{background:#091e4280}
+dialog .head,dialog .foot{position:sticky;background:#fff;padding:12px 18px;display:flex;gap:8px;align-items:center;z-index:2}
+dialog .head{top:0;border-bottom:1px solid var(--line)}
+dialog .foot{bottom:0;border-top:1px solid var(--line)}
+dialog .head h2{margin:0;font-size:17px;flex:1}
+dialog .body{padding:14px 18px;background:var(--bg)}
+details.box summary{cursor:pointer;font-weight:600;display:flex;gap:8px;align-items:center}
+details.box summary span:first-child{flex:1}
+details.box>div{margin-top:12px}
+.score{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.score .n{font-size:40px;font-weight:700;min-width:110px}
+.meter{height:7px;background:#ebecf0;border-radius:4px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--pri)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .h{font-size:12px;color:var(--mut);text-align:center}
+.day{background:var(--card);border:1px solid var(--line);border-radius:6px;min-height:92px;padding:4px;cursor:pointer;overflow:hidden}
+.day.off{opacity:.4}.day.today{border-color:var(--pri);border-width:2px}
+.ev{display:block;font-size:11px;background:#e9ebfb;border-radius:4px;padding:1px 4px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;z-index:50;max-width:90vw}
+dialog #toast2{position:sticky;bottom:60px;margin:0 18px;background:var(--ink);color:#fff;padding:9px 14px;border-radius:8px;z-index:3}
+</style>
+</head>
+<body>
+
+<section id="gate">
+  <form id="gateForm">
+    <h2 style="margin-top:0">Selección de personal</h2>
+    <p style="color:var(--mut)">Gestión Humana · LAgencia</p>
+    <label for="pass">Clave de acceso</label>
+    <input id="pass" type="password" autocomplete="current-password" required>
+    <p id="gateMsg" style="color:var(--bad);min-height:20px;margin:8px 0"></p>
+    <button class="pri" style="width:100%" id="gateBtn">Ingresar</button>
+  </form>
+</section>
+
+<main id="app" hidden>
+  <div class="demo" id="demoBar" hidden><b>Modo de prueba:</b> los datos se guardan solo en este navegador y no se comparten. No cargues información real hasta configurar la conexión con Google (ver README).</div>
+  <header>
+    <h1>Selección · LAgencia</h1>
+    <nav class="tabs">
+      <button data-view="tablero" class="on">Tablero</button>
+      <button data-view="perfiles">Perfiles de cargo</button>
+      <button data-view="calendario">📅 Calendario</button>
+    </nav>
+    <span class="sp"></span>
+    <small id="syncInfo" style="color:var(--mut)"></small>
+    <button id="btnSync">Actualizar</button>
+    <button id="btnOut">Salir</button>
+  </header>
+
+  <section id="v-tablero">
+    <div class="bar">
+      <input id="q" placeholder="Buscar por nombre o documento">
+      <select id="fCargo"></select>
+      <button class="pri" id="btnNew">+ Candidato</button>
+      <span id="stats" style="color:var(--mut)"></span>
+    </div>
+    <div id="board"></div>
+  </section>
+
+  <section id="v-perfiles" hidden>
+    <div class="bar"><button class="pri" id="btnNewProf">+ Perfil de cargo</button></div>
+    <div class="page" id="profList"></div>
+  </section>
+
+  <section id="v-calendario" hidden>
+    <div class="bar">
+      <button id="calPrev">‹</button><b id="calTitle" style="min-width:170px;text-align:center"></b><button id="calNext">›</button>
+      <button class="pri" id="btnNewEv">+ Evento</button>
+      <a href="https://calendar.google.com" target="_blank" rel="noopener">Abrir Google Calendar</a>
+    </div>
+    <div style="padding:0 16px 30px;overflow-x:auto"><div class="cal" id="cal" style="min-width:640px"></div></div>
+  </section>
+</main>
+
+<dialog id="dlg"></dialog>
+<div id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script>
+"use strict";
+/* ================= CONFIGURACIÓN (edita solo este bloque) ================= */
+const CONFIG = {
+  CLIENT_ID: "",   // ID de cliente OAuth (ver README). Vacío = modo de prueba local.
+  SPREADSHEET_ID: "1adaDQZ1YBD3puLptgGxGIuMljvFxJ-IwXj37vlilWqk",
+  FOLDER_ID: "",   // ID de la carpeta de Drive para los adjuntos
+  CALENDAR_ID: "primary",  // Recomendado: ID de un calendario compartido "Selección"
+  DOMAIN: "lagencia.com.co",
+  PASS_SHA256: "ea855fcf73aec31a0cb2791e58cf3b5166de9888a915ee267150f17b014fb3fd",
+  SYNC_SECONDS: 20,
+  TIMEZONE: "America/Bogota"
+};
+/* ========================================================================== */
+
+const STAGES = [
+  {id:"recibido",  n:"Hoja de vida recibida"},
+  {id:"referencias",n:"Validación de referencias"},
+  {id:"inicial",   n:"Entrevista inicial"},
+  {id:"lider",     n:"Entrevista con el líder"},
+  {id:"psico",     n:"Pruebas psicotécnicas", opt:"psico"},
+  {id:"tecnica",   n:"Prueba técnica", opt:"tecnica"},
+  {id:"competencias",n:"Evaluación de competencias"},
+  {id:"medicos",   n:"Exámenes médicos"},
+  {id:"contratado",n:"Contratado", end:true},
+  {id:"descartado",n:"No seleccionado", end:true}
+];
+const STATUS = ["Pendiente","Programado","En proceso","Aprobado","No aprobado"];
+const LEVELS = ["","Bachiller","Técnico","Tecnólogo","Profesional","Especialización","Maestría o superior"];
+const DEMO = !CONFIG.CLIENT_ID;
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+Math.random().toString(36).slice(2));
+const clone = o => JSON.parse(JSON.stringify(o));
+const norm = s => String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const safeUrl = u => /^https:\/\//.test(u||"") ? u : "#";
+const opts = (list, sel) => list.map(o => { const [v,t] = Array.isArray(o)?o:[o,o]; return `<option value="${esc(v)}"${v===sel?" selected":""}>${esc(t||"—")}</option>`; }).join("");
+
+let cands = [], profs = [], user = "prueba local", view = "tablero", calDate = new Date(), events = [];
+
+function toast(msg, ms=4500){
+  const d = $("#dlg");
+  let t = $("#toast");
+  if (d.open){ t = $("#toast2"); if(!t){ t=document.createElement("div"); t.id="toast2"; d.appendChild(t);} }
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(t._h); t._h = setTimeout(()=>t.hidden=true, ms);
+}
+async function run(fn){ try { return await fn(); } catch(e){ console.error(e); toast(e.message || "Ocurrió un error", 8000); } }
+
+/* ---------- Almacenamiento: local (prueba) ---------- */
+const mem = {};
+const LS = {
+  get(k){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : (mem[k]||null);}catch{ return mem[k]||null; } },
+  set(k,v){ mem[k]=v; try{ localStorage.setItem(k, JSON.stringify(v)); }catch{ toast("El navegador no permite guardar más datos de prueba."); } }
+};
+function idb(){ return new Promise((res,rej)=>{ const r = indexedDB.open("gh-seleccion",1); r.onupgradeneeded=()=>r.result.createObjectStore("files"); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+async function idbOp(mode, fn){ const db = await idb(); return new Promise((res,rej)=>{ const tx = db.transaction("files",mode); const rq = fn(tx.objectStore("files")); tx.oncomplete=()=>res(rq.result); tx.onerror=()=>rej(tx.error); }); }
+
+const localStore = {
+  async init(){
+    if (!LS.get("gh_profs")) LS.set("gh_profs",[{id:uid(),nombre:"Analista de Gestión Humana (ejemplo)",obligatorias:"selección de personal, entrevistas, excel, nómina|liquidación de nómina",deseables:"pruebas psicotécnicas, power bi, seguridad social",experiencia:2,nivel:"Profesional",descripcion:"Ejecutar procesos de reclutamiento y selección, validar referencias, coordinar exámenes médicos, apoyar inducción y capacitación del personal.",competencias:"Comunicación, Trabajo en equipo, Orientación al resultado, Confidencialidad",psico:true,tecnica:false,actualizado:new Date().toISOString()}]);
+  },
+  async load(){ return {c: LS.get("gh_cands")||[], p: LS.get("gh_profs")||[]}; },
+  async save(kind, obj, base){
+    const key = kind==="c" ? "gh_cands" : "gh_profs";
+    const list = LS.get(key)||[]; const i = list.findIndex(x=>x.id===obj.id);
+    if (i>=0 && base && list[i].actualizado!==base) throw new Error("Este registro cambió en otra pestaña. Ciérralo y vuelve a abrirlo.");
+    if (i>=0) list[i]=obj; else list.push(obj);
+    LS.set(key, list);
+  },
+  async upload(file){ const id = uid(); await idbOp("readwrite", s=>s.put(file,id)); return {id, name:file.name, local:true}; },
+  async openFile(f){ const blob = await idbOp("readonly", s=>s.get(f.id)); if(!blob) throw new Error("Archivo no encontrado en este navegador."); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=f.name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); },
+  async listEvents(from,to){ return (LS.get("gh_events")||[]).filter(e=>{const d=new Date(e.start); return d>=from && d<to;}); },
+  async createEvent(ev){ const l=LS.get("gh_events")||[]; l.push({id:uid(),...ev}); LS.set("gh_events",l); }
+};
+
+/* ---------- Almacenamiento: Google (Sheets, Drive, Calendar) ---------- */
+let token = null, tokenExp = 0, tokenClient = null;
+const SCOPES = "openid email https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/calendar.events";
+const SHEETS = {
+  c:{tab:"Candidatos", head:["id","nombre","documento","correo","telefono","cargo","etapa","similitud_%","psicotecnicas","prueba_tecnica","concepto_medico","competencias_prom","actualizado","actualizado_por","datos_json"]},
+  p:{tab:"Perfiles", head:["id","nombre","actualizado","actualizado_por","datos_json"]}
+};
+function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=()=>rej(new Error("No se pudo cargar el inicio de sesión de Google.")); document.head.appendChild(s); }); }
+function askToken(prompt){
+  return new Promise((res,rej)=>{
+    tokenClient.callback = r => { if(r.error) return rej(new Error("Google rechazó el acceso: "+r.error)); token=r.access_token; tokenExp=Date.now()+(r.expires_in-60)*1000; res(); };
+    tokenClient.error_callback = () => rej(new Error("No se completó el inicio de sesión con Google."));
+    tokenClient.requestAccessToken({prompt});
+  });
+}
+async function api(url, o={}){
+  if (Date.now()>tokenExp) await askToken("");
+  const r = await fetch(url, {...o, headers:{Authorization:"Bearer "+token, ...(o.headers||{})}});
+  if (r.status===401){ tokenExp=0; throw new Error("La sesión de Google venció. Pulsa Actualizar."); }
+  if (!r.ok){ let m=""; try{ m=(await r.json()).error.message; }catch{} throw new Error(`Google (${r.status}): ${m||r.statusText}`); }
+  return r.status===204 ? null : r.json();
+}
+const jpost = (url, body, method="POST") => api(url,{method, headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+const SS = () => `https://sheets.googleapis.com/v4/spreadsheets/${CONFIG.SPREADSHEET_ID}`;
+const CAL = () => `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(CONFIG.CALENDAR_ID)}/events`;
+
+function rowFor(kind,o){
+  const json = JSON.stringify(o);
+  if (json.length>49000) throw new Error("El registro es demasiado grande para la hoja. Reduce las observaciones o el texto de la hoja de vida.");
+  if (kind==="p") return [o.id,o.nombre,o.actualizado,o.actualizadoPor||"",json];
+  const p = profs.find(x=>x.id===o.cargoId), s = scoreCV(o,p), comp = compAvg(o);
+  return [o.id,o.nombre,o.documento,o.email,o.telefono,p?p.nombre:"",stageName(o.etapa),s?s.total:"",o.req.psico?o.etapas.psico?.estado||"Pendiente":"No aplica",o.req.tecnica?o.etapas.tecnica?.estado||"Pendiente":"No aplica",o.etapas.medicos?.concepto||"",comp??"",o.actualizado,o.actualizadoPor||"",json];
+}
+
+const googleStore = {
+  async init(){
+    await loadScript("https://accounts.google.com/gsi/client");
+    tokenClient = google.accounts.oauth2.initTokenClient({client_id:CONFIG.CLIENT_ID, scope:SCOPES, hd:CONFIG.DOMAIN, callback:()=>{}});
+  },
+  async signIn(){
+    await askToken("select_account");
+    const me = await api("https://openidconnect.googleapis.com/v1/userinfo");
+    if (!me.email_verified || me.hd!==CONFIG.DOMAIN || !me.email.endsWith("@"+CONFIG.DOMAIN)){ token=null; tokenExp=0; throw new Error(`Solo pueden ingresar cuentas @${CONFIG.DOMAIN}.`); }
+    user = me.email;
+    const meta = await api(SS()+"?fields=sheets.properties.title");
+    const have = meta.sheets.map(s=>s.properties.title);
+    const missing = Object.values(SHEETS).filter(s=>!have.includes(s.tab));
+    if (missing.length){
+      await jpost(SS()+":batchUpdate",{requests:missing.map(s=>({addSheet:{properties:{title:s.tab,gridProperties:{frozenRowCount:1}}}}))});
+      for (const s of missing) await jpost(`${SS()}/values/${s.tab}!A1?valueInputOption=RAW`,{values:[s.head]},"PUT");
+    }
+  },
+  async load(){
+    const r = await api(`${SS()}/values:batchGet?ranges=Candidatos&ranges=Perfiles`);
+    const parse = (vr,col) => (vr.values||[]).slice(1).map(row=>{ try{return JSON.parse(row[col]);}catch{return null;} }).filter(Boolean);
+    return {c:parse(r.valueRanges[0],14), p:parse(r.valueRanges[1],4)};
+  },
+  async save(kind,obj,base){
+    const {tab} = SHEETS[kind], row = rowFor(kind,obj);
+    const ids = (await api(`${SS()}/values/${tab}!A:A`)).values||[];
+    const i = ids.findIndex(r=>r[0]===obj.id);
+    if (i<0) return jpost(`${SS()}/values/${tab}!A1:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{values:[row]});
+    const cur = (await api(`${SS()}/values/${tab}!A${i+1}:O${i+1}`)).values[0];
+    const curDate = cur[kind==="c"?12:2];
+    if (base && curDate!==base) throw new Error("Otra persona modificó este registro. Ciérralo y vuelve a abrirlo para no perder sus cambios.");
+    return jpost(`${SS()}/values/${tab}!A${i+1}?valueInputOption=RAW`,{values:[row]},"PUT");
+  },
+  async upload(file, folderName){
+    if (!CONFIG.FOLDER_ID) throw new Error("Falta configurar FOLDER_ID (carpeta de adjuntos).");
+    const q = `'${CONFIG.FOLDER_ID}' in parents and name='${folderName.replace(/\\/g,"\\\\").replace(/'/g,"\\'")}' and mimeType='application/vnd.google-apps.folder' and trashed=false`;
+    const found = await api(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&supportsAllDrives=true&includeItemsFromAllDrives=true`);
+    const parent = found.files[0]?.id || (await jpost("https://www.googleapis.com/drive/v3/files?supportsAllDrives=true",{name:folderName,mimeType:"application/vnd.google-apps.folder",parents:[CONFIG.FOLDER_ID]})).id;
+    const form = new FormData();
+    form.append("metadata", new Blob([JSON.stringify({name:file.name,parents:[parent]})],{type:"application/json"}));
+    form.append("file", file);
+    const f = await api("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,webViewLink",{method:"POST",body:form});
+    return {id:f.id, name:file.name, url:f.webViewLink};
+  },
+  async listEvents(from,to){
+    const r = await api(`${CAL()}?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=${from.toISOString()}&timeMax=${to.toISOString()}&privateExtendedProperty=${encodeURIComponent("app=gh-seleccion")}`);
+    return (r.items||[]).map(e=>({id:e.id,title:e.summary,start:e.start.dateTime||e.start.date,url:e.htmlLink}));
+  },
+  async createEvent(ev){
+    const body = {summary:ev.title, description:ev.notes, location:ev.place, start:{dateTime:ev.start,timeZone:CONFIG.TIMEZONE}, end:{dateTime:ev.end,timeZone:CONFIG.TIMEZONE},
+      attendees:ev.guests.map(email=>({email})), extendedProperties:{private:{app:"gh-seleccion",candidato:ev.candId||""}}};
+    await jpost(`${CAL()}?sendUpdates=${ev.guests.length?"all":"none"}`, body);
+  }
+};
+const store = DEMO ? localStore : googleStore;
+
+/* ---------- Comparación hoja de vida vs perfil ---------- */
+const STOP = new Set("para como este esta estos estas entre sobre desde hasta donde cuando todo toda todos todas otro otra pero porque segun cada ante bajo tras sera debe deben tener hacer cargo persona area apoyar realizar ejecutar manejo".split(" "));
+const list = s => String(s||"").split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
+function hasTerm(text, term){
+  return term.split("|").some(v=>{ const t=norm(v).trim(); if(!t) return false;
+    const re = t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/\s+/g,"\\s+");
+    return new RegExp(`(^|[^a-z0-9])${re}($|[^a-z0-9+#])`).test(text); });
+}
+function detectLevel(t){
+  const rx = [/\b(maestria|magister|mba|doctorado)\b/, /\b(especializacion|especialista en)\b/, /\b(profesional en|universitario|ingenier[oa]|administrador[a]? de|psicolog[oa]|abogad[oa]|contador[a]? public[oa]|comunicador[a]?|disenador[a]?|licenciad[oa]|pregrado)\b/, /\btecnolog[oa]\b/, /\btecnic[oa] (en|laboral|profesional)\b/, /\bbachiller\b/];
+  const i = rx.findIndex(r=>r.test(t)); return i<0 ? "" : LEVELS[6-i];
+}
+function detectYears(t){
+  const m = [...t.matchAll(/(\d{1,2})\s*\+?\s*anos?\s+(?:\w+\s+){0,2}?(?:de\s+)?experiencia|experiencia\s+(?:\w+\s+){0,3}?(\d{1,2})\s*anos?/g)].map(x=>+(x[1]||x[2])).filter(n=>n<50);
+  return m.length ? Math.max(...m) : "";
+}
+function scoreCV(c, p){
+  if (!c.cvText || !p) return null;
+  const t = norm(c.cvText), parts = [];
+  const terms = (name, weight, arr) => { if(!arr.length) return; const hit=arr.filter(x=>hasTerm(t,x)); parts.push({name,weight,val:hit.length/arr.length,hit,miss:arr.filter(x=>!hit.includes(x)),detail:`${hit.length} de ${arr.length}`}); };
+  terms("Requisitos obligatorios", 50, list(p.obligatorias));
+  terms("Requisitos deseables", 15, list(p.deseables));
+  if (+p.experiencia>0){ const y = c.anios!=="" && c.anios!=null ? +c.anios : detectYears(t);
+    parts.push({name:"Experiencia",weight:15,val:y===""?0:Math.min(1,y/p.experiencia),detail:y===""?"No detectada: escríbela arriba":`${y} de ${p.experiencia} años`}); }
+  if (p.nivel){ const l = c.nivel || detectLevel(t);
+    parts.push({name:"Formación",weight:10,val:!l?0:Math.min(1,LEVELS.indexOf(l)/LEVELS.indexOf(p.nivel)),detail:l?`${l} (pide ${p.nivel})`:"No detectada: selecciónala arriba"}); }
+  const words = [...new Set(norm(p.descripcion).match(/[a-z]{5,}/g)||[])].filter(w=>!STOP.has(w));
+  if (words.length){ const hit = words.filter(w=>t.includes(w.slice(0,Math.max(5,w.length-2)))); parts.push({name:"Afinidad con las funciones",weight:10,val:hit.length/words.length,detail:`${hit.length} de ${words.length} palabras clave`}); }
+  if (!parts.length) return null;
+  const total = Math.round(100*parts.reduce((a,x)=>a+x.weight*x.val,0)/parts.reduce((a,x)=>a+x.weight,0));
+  return {total, parts};
+}
+async function extractText(file){
+  const ext = file.name.split(".").pop().toLowerCase();
+  if (ext==="txt") return file.text();
+  if (ext==="docx"){ if(!window.mammoth) throw new Error("No se cargó el lector de Word. Revisa la conexión."); return (await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()})).value; }
+  if (ext==="pdf"){
+    if(!window.pdfjsLib) throw new Error("No se cargó el lector de PDF. Revisa la conexión.");
+    pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    const pdf = await pdfjsLib.getDocument({data:await file.arrayBuffer(), isEvalSupported:false}).promise; let out="";
+    for (let i=1;i<=pdf.numPages;i++){ const tc = await (await pdf.getPage(i)).getTextContent(); out += tc.items.map(x=>x.str+(x.hasEOL?"\n":"")).join(" ")+"\n"; }
+    return out;
+  }
+  throw new Error("Para comparar usa PDF, DOCX o TXT.");
+}
+
+/* ---------- Utilidades de dominio ---------- */
+const stageName = id => STAGES.find(s=>s.id===id)?.n || id;
+const applies = (c,s) => !s.opt || c.req[s.opt];
+const compAvg = c => { const v=Object.values(c.etapas.competencias?.notasComp||{}).map(Number).filter(Boolean); return v.length ? +(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1) : null; };
+const pending = (c, target) => { const idx=STAGES.findIndex(s=>s.id===target); return STAGES.slice(1,idx).filter(s=>!s.end && applies(c,s) && c.etapas[s.id]?.estado!=="Aprobado"); };
+const scoreTag = n => `<span class="tag ${n>=75?"ok":n>=50?"warn":"bad"}">Similitud ${n}%</span>`;
+
+async function persist(kind,obj,base){
+  obj.actualizado = new Date().toISOString(); obj.actualizadoPor = user;
+  await store.save(kind,obj,base);
+  const arr = kind==="c"?cands:profs, i=arr.findIndex(x=>x.id===obj.id);
+  if (i>=0) arr[i]=clone(obj); else arr.push(clone(obj));
+  render();
+}
+async function sync(){
+  const d = await store.load(); cands=d.c; profs=d.p;
+  $("#syncInfo").textContent = `${user} · actualizado ${new Date().toLocaleTimeString("es-CO",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}`;
+  render();
+}
+
+/* ---------- Vistas ---------- */
+function render(){
+  const f = $("#fCargo").value;
+  $("#fCargo").innerHTML = opts([["","Todos los cargos"],...profs.map(p=>[p.id,p.nombre])], f);
+  const q = norm($("#q").value);
+  const shown = cands.filter(c=>(!f||c.cargoId===f) && (!q||norm(c.nombre+" "+c.documento).includes(q)));
+  $("#stats").textContent = `${shown.length} candidatos · ${shown.filter(c=>!STAGES.find(s=>s.id===c.etapa)?.end).length} en proceso`;
+  $("#board").innerHTML = STAGES.map(s=>{
+    const items = shown.filter(c=>c.etapa===s.id);
+    return `<div class="col" data-stage="${s.id}"><h3><span>${esc(s.n)}</span><span>${items.length}</span></h3>${items.map(c=>{
+      const p=profs.find(x=>x.id===c.cargoId), sc=scoreCV(c,p), st=c.etapas[c.etapa]?.estado;
+      return `<div class="cand" draggable="true" tabindex="0" data-id="${esc(c.id)}"><b>${esc(c.nombre)}</b><small>${esc(p?.nombre||"Sin cargo")}</small><div>${sc?scoreTag(sc.total):""}${st&&!s.end?`<span class="tag ${st==="Aprobado"?"ok":st==="No aprobado"?"bad":""}">${esc(st)}</span>`:""}</div></div>`;}).join("")}</div>`;
+  }).join("");
+  $("#profList").innerHTML = profs.map(p=>`<div class="box row"><div style="flex:1"><b>${esc(p.nombre)}</b><br><small style="color:var(--mut)">${esc(list(p.obligatorias).join(", "))}</small></div><button data-prof="${esc(p.id)}">Editar</button></div>`).join("") || `<div class="box">Crea el primer perfil de cargo para poder comparar hojas de vida.</div>`;
+}
+
+async function move(id, stage){
+  const c = clone(cands.find(x=>x.id===id)), base=c.actualizado, s=STAGES.find(x=>x.id===stage);
+  if (!c || c.etapa===stage) return;
+  if (!applies(c,s)) return toast(`${s.n} está marcada como "No requiere" para ${c.nombre}.`);
+  const p = stage==="descartado" ? [] : pending(c,stage);
+  if (p.length && !confirm(`Aún no están aprobadas: ${p.map(x=>x.n).join(", ")}.\n¿Mover de todas formas?`)) return;
+  c.historial.push({f:new Date().toISOString(),u:user,t:`${stageName(c.etapa)} → ${s.n}`});
+  c.historial = c.historial.slice(-40); c.etapa=stage;
+  await persist("c",c,base);
+}
+
+function fileList(files, key){
+  return `<div>${files.map((f,i)=>f.local?`<div>📎 <a href="#" data-open="${key}:${i}">${esc(f.name)}</a></div>`:`<div>📎 <a href="${esc(safeUrl(f.url))}" target="_blank" rel="noopener">${esc(f.name)}</a></div>`).join("")}</div>`;
+}
+
+function openCandidate(id){
+  const existing = cands.find(x=>x.id===id);
+  const c = existing ? clone(existing) : {id:uid(),nombre:"",documento:"",email:"",telefono:"",cargoId:$("#fCargo").value||profs[0]?.id||"",etapa:"recibido",req:{psico:false,tecnica:false},etapas:{},cvText:"",cvFile:null,anios:"",nivel:"",consent:false,historial:[],creado:new Date().toISOString()};
+  if (!existing){ const p=profs.find(x=>x.id===c.cargoId); if(p) c.req={psico:!!p.psico,tecnica:!!p.tecnica}; }
+  let base = existing?.actualizado, dirty=false;
+  const d = $("#dlg");
+  const st = k => c.etapas[k] || (c.etapas[k]={estado:"Pendiente",fecha:"",responsable:"",notas:"",files:[]});
+
+  function stageHtml(s){
+    const e = st(s.id), on = applies(c,s);
+    let extra = "";
+    if (s.id==="referencias") extra = `<div><label>Referencias verificadas (nombre, empresa, teléfono, concepto)</label><textarea data-s="${s.id}.detalle">${esc(e.detalle)}</textarea></div>`;
+    if (s.id==="medicos") extra = `<div><label>Concepto de aptitud</label><select data-s="medicos.concepto">${opts(["","Apto","Apto con recomendaciones","Aplazado","No apto"],e.concepto||"")}</select><small style="color:var(--mut)">Adjunta solo el certificado de aptitud, no la historia clínica ni diagnósticos.</small></div>`;
+    if (s.id==="competencias"){
+      const comps = list(profs.find(x=>x.id===c.cargoId)?.competencias);
+      extra = `<div class="grid">${comps.map(n=>`<div><label>${esc(n)} (1 a 5)</label><select data-comp="${esc(n)}">${opts(["","1","2","3","4","5"],String(e.notasComp?.[n]||""))}</select></div>`).join("")||"<small>El perfil del cargo no tiene competencias definidas.</small>"}</div><p id="compAvg"><b>${compAvg(c)?`Promedio: ${compAvg(c)} / 5`:""}</b></p>`;
+    }
+    return `<details class="box" data-stagebox="${s.id}"${c.etapa===s.id?" open":""}${on?"":" hidden"}><summary><span>${esc(s.n)}</span><span class="tag" data-badge="${s.id}">${esc(e.estado)}</span></summary><div>
+      <div class="grid"><div><label>Estado</label><select data-s="${s.id}.estado">${opts(STATUS,e.estado)}</select></div>
+      <div><label>Fecha</label><input type="date" data-s="${s.id}.fecha" value="${esc(e.fecha)}"></div>
+      <div><label>Responsable</label><input data-s="${s.id}.responsable" value="${esc(e.responsable)}"></div></div>
+      ${extra}
+      <div style="margin-top:10px"><label>Observaciones</label><textarea data-s="${s.id}.notas">${esc(e.notas)}</textarea></div>
+      <label style="margin-top:10px">Adjuntar resultados o soportes</label><input type="file" multiple data-up="${s.id}">
+      ${fileList(e.files, s.id)}
+      <div class="row" style="margin-top:10px"><button type="button" data-sched="${s.id}">📅 Programar</button></div>
+    </div></details>`;
+  }
+  function scoreHtml(){
+    const p = profs.find(x=>x.id===c.cargoId), s = scoreCV(c,p);
+    if (!s) return `<small style="color:var(--mut)">${!p?"Selecciona un cargo para comparar.":!c.cvText?"Sube la hoja de vida (o pega su texto) para calcular la similitud.":"El perfil no tiene requisitos definidos."}</small>`;
+    return `<div class="score"><div class="n">${s.total}%</div><div style="flex:1;min-width:240px">${s.parts.map(x=>`<div style="margin-bottom:6px"><div class="row" style="justify-content:space-between"><span>${esc(x.name)}</span><small>${esc(x.detail)}</small></div><div class="meter"><i style="width:${Math.round(x.val*100)}%"></i></div>${x.hit?.length?x.hit.map(t=>`<span class="tag ok">${esc(t.split("|")[0])}</span>`).join(""):""}${x.miss?.length?x.miss.map(t=>`<span class="tag bad">${esc(t.split("|")[0])}</span>`).join(""):""}</div>`).join("")}</div></div><small style="color:var(--mut)">Es una coincidencia de palabras y datos, de apoyo para la revisión. No reemplaza el criterio de quien selecciona.</small>`;
+  }
+  function paint(){
+    const open = new Set([...d.querySelectorAll("details[open]")].map(x=>x.dataset.stagebox));
+    const scroll = d.scrollTop;
+    d.innerHTML = `<div class="head"><h2>${esc(c.nombre||"Nuevo candidato")}</h2><button type="button" data-x>Cerrar</button></div>
+    <div class="body">
+      <div class="box grid">
+        <div><label>Nombre completo *</label><input data-f="nombre" value="${esc(c.nombre)}"></div>
+        <div><label>Documento</label><input data-f="documento" value="${esc(c.documento)}"></div>
+        <div><label>Correo</label><input type="email" data-f="email" value="${esc(c.email)}"></div>
+        <div><label>Teléfono</label><input data-f="telefono" value="${esc(c.telefono)}"></div>
+        <div><label>Cargo al que aplica</label><select data-f="cargoId">${opts([["","Sin cargo"],...profs.map(p=>[p.id,p.nombre])],c.cargoId)}</select></div>
+        <div><label>Etapa actual</label><select id="etapaSel">${opts(STAGES.filter(s=>applies(c,s)).map(s=>[s.id,s.n]),c.etapa)}</select></div>
+        <div><label>¿Requiere pruebas psicotécnicas?</label><select data-req="psico">${opts([["1","Sí"],["0","No"]],c.req.psico?"1":"0")}</select></div>
+        <div><label>¿Requiere prueba técnica?</label><select data-req="tecnica">${opts([["1","Sí"],["0","No"]],c.req.tecnica?"1":"0")}</select></div>
+        <label class="chk" style="grid-column:1/-1"><input type="checkbox" data-f="consent"${c.consent?" checked":""}> El candidato autorizó el tratamiento de sus datos personales (Ley 1581 de 2012)</label>
+      </div>
+      <div class="box">
+        <b>Hoja de vida (opcional)</b>
+        <div class="grid" style="margin:8px 0">
+          <div><label>Archivo PDF, DOCX o TXT</label><input type="file" id="cvIn" accept=".pdf,.docx,.txt">${c.cvFile?fileList([c.cvFile],"cv"):""}</div>
+          <div><label>Años de experiencia (vacío = detectar)</label><input type="number" min="0" max="60" data-f="anios" value="${esc(c.anios)}"></div>
+          <div><label>Nivel de formación (vacío = detectar)</label><select data-f="nivel">${opts(LEVELS,c.nivel)}</select></div>
+        </div>
+        <details style="margin-bottom:10px"><summary>Ver o pegar el texto de la hoja de vida</summary><textarea data-f="cvText" style="min-height:130px">${esc(c.cvText)}</textarea></details>
+        <div id="score">${scoreHtml()}</div>
+      </div>
+      ${STAGES.filter(s=>!s.end && s.id!=="recibido").map(stageHtml).join("")}
+      ${c.historial.length?`<div class="box"><b>Historial</b>${c.historial.slice().reverse().map(h=>`<div><small>${esc(new Date(h.f).toLocaleString("es-CO"))} · ${esc(h.u)} · ${esc(h.t)}</small></div>`).join("")}</div>`:""}
+    </div>
+    <div class="foot"><span style="flex:1"></span><button type="button" class="pri" data-save>Guardar</button></div>`;
+    d.querySelectorAll("details[data-stagebox]").forEach(x=>{ if(open.has(x.dataset.stagebox)) x.open=true; });
+    d.scrollTop = scroll;
+  }
+  async function save(){
+    if (!c.nombre.trim()) throw new Error("Escribe el nombre del candidato.");
+    if ((c.cvFile || Object.values(c.etapas).some(e=>e.files.length)) && !c.consent) throw new Error("Marca la autorización de tratamiento de datos antes de guardar documentos.");
+    await persist("c",c,base); base=c.actualizado; dirty=false;
+  }
+  const folder = () => `${c.nombre.trim()} - ${c.documento||c.id.slice(0,8)}`;
+  const needInfo = () => { if(!c.nombre.trim()) return "Escribe primero el nombre del candidato."; if(!c.consent) return "Marca primero la autorización de tratamiento de datos."; };
+
+  d.oninput = ev => {
+    const t = ev.target; if (t.type==="file") return; dirty=true;
+    if (t.dataset.f){ c[t.dataset.f] = t.type==="checkbox" ? t.checked : t.value; if(t.dataset.f==="cvText") c.cvText=c.cvText.slice(0,25000); }
+    if (t.dataset.s){ const [k,f]=t.dataset.s.split("."); st(k)[f]=t.value; if(f==="estado") d.querySelector(`[data-badge="${k}"]`).textContent=t.value; }
+    if (t.dataset.comp){ const e=st("competencias"); (e.notasComp ||= {})[t.dataset.comp]=t.value; d.querySelector("#compAvg").innerHTML=compAvg(c)?`<b>Promedio: ${compAvg(c)} / 5</b>`:""; }
+    $("#score").innerHTML = scoreHtml();
+  };
+  d.onchange = ev => run(async()=>{
+    const t = ev.target;
+    if (t.dataset.req){ c.req[t.dataset.req]=t.value==="1"; if(!applies(c,STAGES.find(s=>s.id===c.etapa))) c.etapa="lider"; paint(); }
+    if (t.dataset.f==="cargoId"){ const p=profs.find(x=>x.id===c.cargoId); if(p && !existing) c.req={psico:!!p.psico,tecnica:!!p.tecnica}; paint(); }
+    if (t.id==="etapaSel"){
+      const p = t.value==="descartado" ? [] : pending(c,t.value);
+      if (p.length && !confirm(`Aún no están aprobadas: ${p.map(x=>x.n).join(", ")}.\n¿Cambiar de todas formas?`)){ t.value=c.etapa; return; }
+      c.historial.push({f:new Date().toISOString(),u:user,t:`${stageName(c.etapa)} → ${stageName(t.value)}`}); c.etapa=t.value; dirty=true;
+    }
+    if (t.id==="cvIn" && t.files[0]){
+      const m = needInfo(); if(m){ t.value=""; return toast(m); }
+      const file=t.files[0]; toast("Leyendo la hoja de vida…");
+      const text = (await extractText(file)).replace(/[ \t]+/g," ").trim().slice(0,25000);
+      c.cvFile = await store.upload(file, folder()); c.cvText = text; await save(); paint();
+      toast(text.length<80 ? "Se guardó el archivo, pero no se pudo leer texto (¿es un escaneo?). Pega el texto manualmente." : "Hoja de vida cargada y comparada.");
+    }
+    if (t.dataset.up && t.files.length){
+      const m = needInfo(); if(m){ t.value=""; return toast(m); }
+      toast("Subiendo…"); const k=t.dataset.up;
+      for (const f of [...t.files]) st(k).files.push(await store.upload(f, folder()));
+      await save(); paint(); toast("Adjunto guardado.");
+    }
+  });
+  d.onclick = ev => run(async()=>{
+    const t = ev.target.closest("button,a[data-open]"); if(!t) return;
+    if (t.hasAttribute("data-x")){ if(!dirty || confirm("Hay cambios sin guardar. ¿Cerrar?")) d.close(); }
+    if (t.hasAttribute("data-save")){ t.disabled=true; try{ await save(); paint(); toast("Guardado."); } finally { t.disabled=false; } }
+    if (t.dataset.open){ ev.preventDefault(); const [k,i]=t.dataset.open.split(":"); await store.openFile(k==="cv"?c.cvFile:c.etapas[k].files[i]); }
+    if (t.dataset.sched){ await save(); openEvent({candId:c.id, title:`${stageName(t.dataset.sched)} - ${c.nombre}`, guest:c.email}); }
+  });
+  d.oncancel = e => { if(dirty && !confirm("Hay cambios sin guardar. ¿Cerrar?")) e.preventDefault(); };
+  d.innerHTML=""; paint(); if(!d.open) d.showModal(); d.scrollTop=0;
+}
+
+function openProfile(id){
+  const ex = profs.find(x=>x.id===id);
+  const p = ex ? clone(ex) : {id:uid(),nombre:"",obligatorias:"",deseables:"",experiencia:0,nivel:"",descripcion:"",competencias:"",psico:false,tecnica:false};
+  const d = $("#dlg"); d.oninput=d.onchange=d.oncancel=null;
+  const area = (k,l) => `<div style="margin-bottom:10px"><label>${l}</label><textarea data-p="${k}">${esc(p[k])}</textarea></div>`;
+  d.innerHTML = `<div class="head"><h2>Perfil de cargo</h2><button type="button" data-x>Cerrar</button></div><div class="body"><div class="box">
+    <div class="grid" style="margin-bottom:10px"><div><label>Nombre del cargo *</label><input data-p="nombre" value="${esc(p.nombre)}"></div>
+    <div><label>Años de experiencia</label><input type="number" min="0" data-p="experiencia" value="${esc(p.experiencia)}"></div>
+    <div><label>Formación mínima</label><select data-p="nivel">${opts(LEVELS,p.nivel)}</select></div></div>
+    ${area("obligatorias","Requisitos obligatorios, separados por coma (sinónimos con | , ej.: excel|hojas de cálculo)")}
+    ${area("deseables","Requisitos deseables")}
+    ${area("descripcion","Funciones del cargo")}
+    ${area("competencias","Competencias a evaluar, separadas por coma")}
+    <label class="chk"><input type="checkbox" data-p="psico"${p.psico?" checked":""}> Requiere pruebas psicotécnicas</label>
+    <label class="chk"><input type="checkbox" data-p="tecnica"${p.tecnica?" checked":""}> Requiere prueba técnica</label>
+  </div></div><div class="foot"><span style="flex:1"></span><button type="button" class="pri" data-save>Guardar perfil</button></div>`;
+  d.onclick = ev => run(async()=>{
+    const t=ev.target.closest("button"); if(!t) return;
+    if (t.hasAttribute("data-x")) d.close();
+    if (t.hasAttribute("data-save")){
+      d.querySelectorAll("[data-p]").forEach(i=>p[i.dataset.p]=i.type==="checkbox"?i.checked:i.value);
+      if(!p.nombre.trim()) throw new Error("Escribe el nombre del cargo.");
+      await persist("p",p,ex?.actualizado); d.close(); toast("Perfil guardado. La similitud se recalculó.");
+    }
+  });
+  d.showModal();
+}
+
+function openEvent(pre={}){
+  let d = document.createElement("dialog"); d.style.width="min(480px,96vw)";
+  const day = pre.date || new Date().toLocaleDateString("sv-SE");
+  d.innerHTML = `<form><div class="head"><h2>Nuevo evento</h2><button type="button" data-x>Cerrar</button></div><div class="body">
+    <label>Título</label><input name="title" required value="${esc(pre.title||"")}">
+    <div class="grid" style="margin-top:8px;grid-template-columns:1.4fr 1fr 1fr"><div><label>Fecha</label><input type="date" name="date" required value="${esc(day)}"></div><div><label>Hora</label><input type="time" name="time" required value="09:00"></div><div><label>Minutos</label><input type="number" name="mins" min="15" step="15" value="60"></div></div>
+    <label style="margin-top:8px">Lugar o enlace</label><input name="place">
+    <label style="margin-top:8px">Invitados (correos separados por coma; recibirán invitación)</label><input name="guests" value="">
+    ${pre.guest?`<label class="chk" style="margin-top:6px"><input type="checkbox" name="inv"> Invitar al candidato (${esc(pre.guest)})</label>`:""}
+    <label style="margin-top:8px">Notas</label><textarea name="notes"></textarea>
+  </div><div class="foot"><span style="flex:1"></span><button class="pri">Crear evento</button></div></form>`;
+  document.body.appendChild(d); d.showModal();
+  d.onclose = ()=>d.remove();
+  d.querySelector("[data-x]").onclick = ()=>d.close();
+  d.querySelector("form").onsubmit = e => { e.preventDefault(); const btn=e.submitter; btn.disabled=true; run(async()=>{
+    try{
+      const f = Object.fromEntries(new FormData(e.target));
+      const start = new Date(`${f.date}T${f.time}`), end = new Date(+start + (+f.mins||60)*60000);
+      const local = x => `${x.toLocaleDateString("sv-SE")}T${x.toLocaleTimeString("sv-SE")}`;
+      const guests = list(f.guests); if(f.inv) guests.push(pre.guest);
+      await store.createEvent({title:f.title,start:local(start),end:local(end),place:f.place,notes:f.notes,guests,candId:pre.candId});
+      d.close(); toast(DEMO?"Evento guardado (modo de prueba: no envía invitaciones).":"Evento creado en Google Calendar.");
+      if(view==="calendario") await renderCal();
+    } finally { btn.disabled=false; }
+  }); };
+}
+
+async function renderCal(){
+  const y=calDate.getFullYear(), m=calDate.getMonth();
+  const first = new Date(y,m,1), start = new Date(y,m,1-((first.getDay()+6)%7)), end = new Date(start); end.setDate(end.getDate()+42);
+  $("#calTitle").textContent = first.toLocaleDateString("es-CO",{month:"long",year:"numeric"});
+  events = await store.listEvents(start,end);
+  let h = ["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"].map(x=>`<div class="h">${x}</div>`).join("");
+  const today = new Date().toDateString();
+  for (let i=0;i<42;i++){
+    const d = new Date(start); d.setDate(d.getDate()+i); const key=d.toLocaleDateString("sv-SE");
+    const evs = events.filter(e=>new Date(e.start).toLocaleDateString("sv-SE")===key).sort((a,b)=>a.start.localeCompare(b.start));
+    h += `<div class="day${d.getMonth()!==m?" off":""}${d.toDateString()===today?" today":""}" data-date="${key}"><small>${d.getDate()}</small>${evs.map(e=>{
+      const t=`${new Date(e.start).toLocaleTimeString("es-CO",{hour:"2-digit",minute:"2-digit",hour12:false})} ${e.title}`;
+      return e.url?`<a class="ev" href="${esc(safeUrl(e.url))}" target="_blank" rel="noopener" title="${esc(t)}">${esc(t)}</a>`:`<span class="ev" title="${esc(t)}">${esc(t)}</span>`;}).join("")}</div>`;
+  }
+  $("#cal").innerHTML = h;
+}
+
+/* ---------- Eventos generales ---------- */
+$$(".tabs button").forEach(b=>b.onclick=()=>{ view=b.dataset.view; $$(".tabs button").forEach(x=>x.classList.toggle("on",x===b)); ["tablero","perfiles","calendario"].forEach(v=>$("#v-"+v).hidden=v!==view); if(view==="calendario") run(renderCal); });
+$("#q").oninput = render; $("#fCargo").onchange = render;
+$("#btnNew").onclick = ()=>openCandidate();
+$("#btnNewProf").onclick = ()=>openProfile();
+$("#profList").onclick = e => { const id=e.target.dataset.prof; if(id) openProfile(id); };
+$("#btnNewEv").onclick = ()=>openEvent();
+$("#cal").onclick = e => { if(e.target.closest("a")) return; const d=e.target.closest(".day"); if(d) openEvent({date:d.dataset.date}); };
+$("#calPrev").onclick = ()=>{ calDate.setDate(1); calDate.setMonth(calDate.getMonth()-1); run(renderCal); };
+$("#calNext").onclick = ()=>{ calDate.setDate(1); calDate.setMonth(calDate.getMonth()+1); run(renderCal); };
+$("#btnSync").onclick = ()=>run(async()=>{ if(!DEMO && Date.now()>tokenExp) await askToken(""); await sync(); if(view==="calendario") await renderCal(); });
+$("#btnOut").onclick = ()=>{ if(token && window.google) google.accounts.oauth2.revoke(token,()=>location.reload()); else location.reload(); };
+const board = $("#board");
+board.onclick = e => { const c=e.target.closest(".cand"); if(c) openCandidate(c.dataset.id); };
+board.onkeydown = e => { if(e.key==="Enter") board.onclick(e); };
+board.ondragstart = e => e.dataTransfer.setData("text/plain", e.target.dataset.id);
+board.ondragover = e => { const col=e.target.closest(".col"); if(col){ e.preventDefault(); $$(".col").forEach(x=>x.classList.toggle("over",x===col)); } };
+board.ondragend = () => $$(".col").forEach(x=>x.classList.remove("over"));
+board.ondrop = e => { e.preventDefault(); const col=e.target.closest(".col"); $$(".col").forEach(x=>x.classList.remove("over")); if(col) run(()=>move(e.dataTransfer.getData("text/plain"), col.dataset.stage)); };
+window.addEventListener("storage", ()=>{ if(DEMO && !$("#app").hidden) run(sync); });
+
+/* ---------- Ingreso ---------- */
+let passOk = false, ready = null;
+if (!DEMO){ ready = googleStore.init(); ready.catch(()=>{}); }
+$("#gateForm").onsubmit = async e => {
+  e.preventDefault();
+  const msg=$("#gateMsg"), btn=$("#gateBtn"); msg.textContent=""; btn.disabled=true;
+  try{
+    if (!passOk){
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode($("#pass").value));
+      if ([...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("")!==CONFIG.PASS_SHA256) throw new Error("Clave incorrecta.");
+      passOk = true;
+      if (!DEMO){ $("#pass").disabled=true; btn.textContent="Continuar con Google (@"+CONFIG.DOMAIN+")"; return; }
+    }
+    if (DEMO) await store.init(); else { await ready; await googleStore.signIn(); }
+    await sync();
+    $("#gate").hidden=true; $("#app").hidden=false; $("#demoBar").hidden=!DEMO;
+    setInterval(()=>{ if(document.visibilityState==="visible" && (DEMO||Date.now()<tokenExp) && !board.querySelector(".over")) run(sync); }, CONFIG.SYNC_SECONDS*1000);
+  }catch(err){ msg.textContent = err.message; }
+  finally{ btn.disabled=false; }
+};
+</script>
+</body>
+</html>
