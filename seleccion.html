@@ -206,6 +206,7 @@ const STAGES = [
   {id:"tecnica",   n:"Prueba técnica", opt:"tecnica"},
   {id:"psico",     n:"Pruebas psicotécnicas", opt:"psico"},
   {id:"medicos",   n:"Exámenes médicos"},
+  {id:"decision",  n:"¿Contratado?", decision:true},
   {id:"contratado",n:"Contratado", end:true},
   {id:"descartado",n:"No contratado", end:true}
 ];
@@ -429,7 +430,7 @@ const coName = id => COMPANIES.find(x=>x.id===id)?.n || "";
 const stageName = id => STAGES.find(s=>s.id===id)?.n || id;
 const applies = (c,s) => !s.opt || c.req[s.opt];
 const compAvg = c => { const v=Object.values(c.etapas.competencias?.notasComp||{}).map(Number).filter(Boolean); return v.length ? +(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1) : null; };
-const pending = (c, target) => { const idx=STAGES.findIndex(s=>s.id===target); return STAGES.slice(0,idx).filter(s=>!s.end && applies(c,s) && c.etapas[s.id]?.estado!=="Aprobado"); };
+const pending = (c, target) => { const idx=STAGES.findIndex(s=>s.id===target); return STAGES.slice(0,idx).filter(s=>!s.end && !s.decision && applies(c,s) && c.etapas[s.id]?.estado!=="Aprobado"); };
 const scoreTag = n => `<span class="tag ${n>=75?"ok":n>=50?"warn":"bad"}">Similitud ${n}%</span>`;
 
 async function persist(kind,obj,base){
@@ -493,7 +494,7 @@ function renderBoard(shown){
     const items=shown.filter(c=>c.etapa===s.id);
     return `<div class="col" data-stage="${s.id}"><h3><span>${esc(s.n)}</span><span>${items.length}</span></h3>${items.map(c=>{
       const sc=scoreCV(c,profs.find(p=>p.id===c.cargoId)), st=c.etapas[c.etapa]?.estado;
-      const flow=STAGES.filter(x=>!x.end&&applies(c,x)), done=flow.filter(x=>c.etapas[x.id]?.estado==="Aprobado").length;
+      const flow=STAGES.filter(x=>!x.end&&!x.decision&&applies(c,x)), done=flow.filter(x=>c.etapas[x.id]?.estado==="Aprobado").length;
       return `<div class="cand" draggable="true" tabindex="0" data-id="${esc(c.id)}"><div class="who"><span class="av">${esc(initials(c.nombre))}</span><div><b>${esc(c.nombre)}</b><small>${esc(roleName(c))}</small></div></div><div>${sc?scoreTag(sc.total):""}${st&&!s.end?`<span class="tag">${esc(st)}</span>`:""}${c.respuesta?`<span class="tag ${c.respuesta==="No responde"||c.respuesta.startsWith("Rechazó")?"warn":"ok"}">${esc(c.respuesta)}</span>`:""}${c.prioridad==="Alta"?'<span class="tag bad">Prioridad alta</span>':""}</div><div class="row" style="justify-content:space-between;margin-top:6px">${coLogo(c.empresa)}<small>${money(c.salarioAsp)}</small></div><div class="prog" title="${done} de ${flow.length} etapas aprobadas"><i style="width:${100*done/flow.length}%"></i></div></div>`;}).join("")}</div>`;
   }).join("");
 }
@@ -524,7 +525,7 @@ const mentioned = text => team.filter(m=>String(text||"").includes("@"+m.nombre)
 function openCandidate(id){
   const existing=cands.find(x=>x.id===id);
   const c=Object.assign({id:uid(),nombre:"",tipoDoc:"",documento:"",email:"",telefono:"",propuesta:"",fechaPropuesta:"",respuesta:"",gestiones:[],empresa:company,cargoId:$("#fCargo").value||profs[0]?.id||"",etapa:"inicial",prioridad:"Media",responsable:"",etiquetas:"",req:{psico:false,tecnica:false},etapas:{},cvText:"",cvFile:null,anios:"",nivel:"",consent:false,salarioAsp:"",salarioOf:"",contrato:"",tieneClausulas:false,clausulas:[],observaciones:"",historial:[],creado:new Date().toISOString()}, existing?clone(existing):{});
-  let base=existing?.actualizado, dirty=false, tab="datos", newRole=false, saved=!!existing;
+  let base=existing?.actualizado, dirty=false, tab=existing?"proceso":"datos", newRole=false, saved=!!existing;
   const d=$("#dlg");
   const gh=()=>team.find(m=>m.correo.toLowerCase()===GH_MAIL)?.nombre||"Marcela Diaz";
   const st=k=>{ const isNew=!c.etapas[k]; const e=c.etapas[k]||(c.etapas[k]={}); e.estado||="Pendiente"; e.files||=[]; if(isNew&&GH_STAGES.includes(k)){ e.responsable=gh(); e.part=[GH_MAIL]; } if(k==="inicial") e.responsable=gh(); else if(GH_STAGES.includes(k)) e.responsable||=gh(); e.part||=[]; e.fecha||=""; e.responsable||=""; e.notas||=""; return e; };
@@ -559,9 +560,35 @@ function openCandidate(id){
       ${NO_ATTACH.includes(k)?"":`<input type="file" multiple hidden data-up="${k}">`}${files(e.files,k)}
     </div>`;
   }
-  const hiredHtml=()=>`<div class="box stage${["contratado","descartado"].includes(c.etapa)?" now":""}"><header><b>¿Contratado?</b></header><div class="row">
-    <button type="button" data-hired="contratado"${c.etapa==="contratado"?' class="pri"':""}>Sí, contratado</button>
-    <button type="button" data-hired="descartado"${c.etapa==="descartado"?' class="pri"':""}>No contratado</button></div></div>`;
+  const nextStage=()=>STAGES.slice(STAGES.findIndex(x=>x.id===c.etapa)+1).find(x=>!x.end&&applies(c,x));
+  const prevStage=()=>STAGES.slice(0,STAGES.findIndex(x=>x.id===(["contratado","descartado"].includes(c.etapa)?"contratado":c.etapa))).reverse().find(x=>applies(c,x));
+  const line=(label,v)=>v?`<div><small>${label}:</small> ${esc(v)}</div>`:"";
+  const links=(arr,key)=>(arr||[]).map((f,i)=>`<div>📎 ${f.local?`<a href="#" data-open="${key}:${i}">${esc(f.name)}</a>`:`<a href="${esc(safeUrl(f.url))}" target="_blank" rel="noopener">${esc(f.name)}</a>`}</div>`).join("");
+  function summaryHtml(){
+    const sc=scoreCV(c,profs.find(x=>x.id===c.cargoId));
+    const general=`<div class="box"><h3>Resumen del candidato</h3>${line("Empresa",coName(c.empresa))}${line("Cargo",roleName(c))}${line("Similitud de la hoja de vida",sc?sc.total+"%":"")}${line("Aspiración salarial",money(c.salarioAsp))}${line("Salario ofrecido",money(c.salarioOf))}${line("Propuesta enviada",[c.fechaPropuesta,c.propuesta].filter(Boolean).join(" · "))}${line("Respuesta",c.respuesta)}${line("Observaciones generales",c.observaciones)}${c.cvFile?links([c.cvFile],"cv"):""}</div>`;
+    return general+STAGES.filter(x=>!x.end&&!x.decision).map(x=>{
+      const e=c.etapas[x.id], k=x.id;
+      if(!applies(c,x)) return `<div class="box"><b>${esc(x.n)}</b> <span class="tag">No requerida</span></div>`;
+      if(!e) return `<div class="box"><b>${esc(x.n)}</b> <span class="tag">Sin registro</span></div>`;
+      return `<div class="box" data-summary="${k}"><b>${esc(x.n)}</b> <span class="tag ${e.estado==="Aprobado"?"ok":e.estado==="No aprobado"?"bad":"warn"}">${esc(e.estado||"Pendiente")}</span>
+        ${line("Fecha",e.fecha)}${line("Responsable",e.responsable)}${line("Participantes",(e.part||[]).map(person).join(", "))}
+        ${k==="inicial"?line("Pruebas solicitadas",[c.req.tecnica&&"Técnica",c.req.psico&&"Psicotécnicas"].filter(Boolean).join(", ")||"Ninguna"):""}
+        ${k==="lider"?line("Aspectos a tener presente",e.aspectos)+line("Competencias (promedio de 5)",compAvg(c)):""}
+        ${line("Referencias verificadas",e.detalle)}${k==="inspektor"?line("Resultado",(e.tags||[]).join(", ")):""}${k==="medicos"?line("Resultado",medText(c)):""}
+        ${line("Observaciones",e.notas)}${links(e.files,k)}</div>`;
+    }).join("");
+  }
+  function processHtml(){
+    const back=prevStage(), backBtn=back?`<button type="button" class="flat" data-back>← Volver a ${esc(back.n)}</button>`:"";
+    if(["decision","contratado","descartado"].includes(c.etapa)) return `<div class="box stage now"><header><b>¿Contratado?</b></header><div class="row">
+      <button type="button" data-hired="contratado"${c.etapa==="contratado"?' class="pri"':""}>Sí, contratado</button>
+      <button type="button" data-hired="descartado"${c.etapa==="descartado"?' class="pri"':""}>No contratado</button>${backBtn}</div></div>${summaryHtml()}`;
+    const cur=STAGES.find(x=>x.id===c.etapa), next=nextStage();
+    return stageHtml(cur)+`<div class="row" style="justify-content:space-between">${backBtn||"<span></span>"}<div class="row">
+      <button type="button" class="danger" data-reject>No continúa en el proceso</button>
+      <button type="button" class="pri" data-advance>Aprobar y pasar a ${esc(next.n)} →</button></div></div>`;
+  }
   function scoreHtml(){
     const p=profs.find(x=>x.id===c.cargoId), s=scoreCV(c,p);
     if(!s) return `<small>${!p?"Selecciona un cargo para comparar.":!c.cvText?"Adjunta la hoja de vida (o pega su texto) para calcular la similitud.":"El cargo no tiene requisitos definidos: complétalos en la sección Cargos."}</small>`;
@@ -571,7 +598,7 @@ function openCandidate(id){
     const scroll=d.scrollTop, co=COMPANIES.find(x=>x.id===c.empresa);
     const tabs=[["datos","📋 Detalles"],["contrato","📝 Cargo y contrato"],["hv","📄 Hoja de vida"],["proceso","✅ Seguimiento"],["historial","🕘 Historial"]];
     const at=STAGES.findIndex(x=>x.id===c.etapa);
-    const steps=STAGES.filter(x=>!x.end&&applies(c,x)).map(x=>`<i class="${c.etapas[x.id]?.estado==="Aprobado"||c.etapa==="contratado"?"done":c.etapas[x.id]?.estado==="No aprobado"?"no":STAGES.indexOf(x)===at?"now":""}" title="${esc(x.n)}"></i>`).join("");
+    const steps=STAGES.filter(x=>!x.end&&!x.decision&&applies(c,x)).map(x=>`<i class="${c.etapas[x.id]?.estado==="Aprobado"||c.etapa==="contratado"?"done":c.etapas[x.id]?.estado==="No aprobado"?"no":STAGES.indexOf(x)===at?"now":""}" title="${esc(x.n)}"></i>`).join("");
     d.innerHTML=`<div class="head"><h2>${saved?esc(c.nombre):"Nuevo candidato"}</h2><button type="button" class="flat" data-x aria-label="Cerrar">✕</button></div>
     <div class="body">${saved?`<div class="steps">${steps}</div>
     <div class="dtabs">${tabs.map(([k,n])=>`<button type="button" data-tab="${k}">${n}</button>`).join("")}</div>`:""}
@@ -627,7 +654,7 @@ function openCandidate(id){
       <details style="margin-bottom:12px"><summary>Ver o pegar el texto de la hoja de vida</summary><textarea data-f="cvText" style="min-height:130px">${esc(c.cvText)}</textarea></details>
       <div class="box" id="score">${scoreHtml()}</div>
     </section>
-    <section data-pane="proceso">${saved?STAGES.filter(s=>!s.end&&applies(c,s)).map(stageHtml).join("")+hiredHtml():""}</section>
+    <section data-pane="proceso">${saved?processHtml():""}</section>
     <section data-pane="historial">${c.historial.slice().reverse().map(h=>`<p style="margin:0 0 6px"><small>${esc(new Date(h.f).toLocaleString("es-CO"))} · ${esc(h.u)} · ${esc(h.t)}</small></p>`).join("")||"<small>Sin movimientos todavía.</small>"}</section>
     </div>
     <div class="foot"><button type="button" class="flat" data-x>Cancelar</button><button type="button" class="pri" data-save>✓ ${saved?"Guardar cambios":"Crear candidato"}</button></div>`;
@@ -704,6 +731,23 @@ function openCandidate(id){
     const t=ev.target.closest("button,a[data-open]"); if(!t) return;
     if(t.dataset.tab){ tab=t.dataset.tab; showTab(); }
     if(t.dataset.gestion){ c.gestiones.push({f:new Date().toISOString(),u:user,tipo:t.dataset.gestion,nota:$("#gNota").value.trim()}); c.gestiones=c.gestiones.slice(-40); dirty=true; paint(); toast("Contacto anotado. Recuerda guardar."); }
+    if(t.hasAttribute("data-advance")||t.hasAttribute("data-reject")||t.hasAttribute("data-back")){
+      const from=c.etapa, e=c.etapas[from];
+      let to;
+      if(t.hasAttribute("data-back")) to=prevStage().id;
+      else if(t.hasAttribute("data-reject")){ if(!confirm("¿Marcar que el candidato no continúa en el proceso?")) return; to="descartado"; }
+      else{
+        if(from==="inspektor"&&(e.tags||[]).includes("Aparece con antecedentes")&&!e.files.length&&!confirm("Falta el PDF de los antecedentes. ¿Avanzar de todas formas?")) return;
+        to=nextStage().id;
+      }
+      const snap={etapa:c.etapa,etapas:clone(c.etapas),historial:clone(c.historial)};
+      if(t.hasAttribute("data-advance")) e.estado="Aprobado";
+      if(t.hasAttribute("data-reject")) e.estado="No aprobado";
+      c.historial.push({f:new Date().toISOString(),u:user,t:`${stageName(from)} → ${stageName(to)}`}); c.historial=c.historial.slice(-40); c.etapa=to;
+      t.disabled=true;
+      try{ await save(); }catch(err){ Object.assign(c,snap); t.disabled=false; throw err; }
+      paint(); d.scrollTop=0; toast(`Guardado. Ahora está en: ${stageName(to)}`);
+    }
     if(t.dataset.hired){
       const to=t.dataset.hired; if(to===c.etapa) return;
       const miss=to==="contratado"?pending(c,to):[];
